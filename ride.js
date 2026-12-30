@@ -90,13 +90,14 @@ const take = () => { if (auto !== null) { scrollTo(0, toY(cur)); auto = null; } 
 const goTo = s => { setMap(false); scrollTo({ top: toY(s), behavior: 'auto' }); };
 
 // ---------- камера ----------
+const peekD = () => COL ? clamp(H * .26, 140, 216) : Math.min(260, H * .26); // кружок с роликом на остановке
 const look = () => {
   const hero = 1 - smooth(1, 22, cur), e = smooth(0, 1, m), w = smooth(.12, .8, e), b = at(cur), h = at(-11.5), k = Math.min(sc, W * .92 / 30), s0 = lerp(sc, k, hero);
   const fit = (b, x, y) => Math.min((W - x) / (b[2] - b[0]), (H - y) / (b[3] - b[1])), near = zoomAt(cur), wide = W < 760 ? fit(WB, 8, 300) : fit(WB, 40, 170);
   const ms = Math.exp(lerp(Math.log(near), Math.log(wide), smooth(0, 1, far))), qw = clamp((1 / ms - 1 / near) / (1 / wide - 1 / near)), mid = i => lerp(i ? b.my : b.mx, (WB[i] + WB[i + 2]) / 2, qw), s = Math.exp(lerp(Math.log(s0), Math.log(ms), e)), q = clamp((1 / s - 1 / s0) / (1 / ms - 1 / s0));
   const th = lerp(b.d, 0, e), p = lerp(5, 90, e) * RAD, bx = lerp(lerp(b.x, h.x, hero), b.mx, w), by = lerp(lerp(b.y, h.y, hero), b.my, w);
   cam = { s, e, w, hero, D: f / s, x: lerp(bx, mid(0), q), y: lerp(by, mid(1), q), z: lerp(b.z, 0, q), c: Math.cos(th), n: Math.sin(th), cp: Math.cos(p), sp: Math.sin(p),
-    sx: lerp(lerp(W * (W < 760 ? .36 : .33), W / 2, hero), W / 2, e), sy: lerp(H * lerp(W < 760 ? .7 : .74, W < 760 ? .57 : .66, hero), H * lerp(.53, .47, qw), e), flat: 1 - smooth(.1, .75, e) };
+    sx: lerp(lerp(W * (W < 760 ? .36 : .33), W / 2, hero), W / 2, e), sy: lerp(H * lerp(W < 760 ? .7 : .74, W < 760 ? .57 : .66, hero), COL ? lerp(peekD() + 168, (H - 170) / 2, qw) : H * lerp(.53, .47, qw), e), flat: 1 - smooth(.1, .75, e) };
 };
 const P = [0, 0, 0]; // экранные x, y и масштаб
 const proj = (x, y, z) => {
@@ -140,23 +141,19 @@ const front = (w, ink, lean = 0) => {
   for (const x of [-1, 1]) { line(.22, ink, x * .42, 2.36, x * .66, 2.02, x * .66 + steer, 1.76); line(.13, SHIRT, x * .42, 2.36, x * .66, 2.02, x * .66 + steer, 1.8); disc(x * .66 + steer, 1.75, .09, SKIN, ink, .04); }
   g.beginPath(); g.ellipse(0, 2.74, .36, .3, 0, 0, 7); g.fillStyle = '#3a2a24'; g.fill(); disc(0, 2.84, .29, SKIN, ink, .05); g.beginPath(); g.arc(0, 2.92, .33, -.08, Math.PI + .08); g.closePath(); g.fillStyle = '#1d1b22'; g.fill(); g.lineWidth = .05; g.strokeStyle = ink; g.stroke(); line(.13, RED, -.2, 2.82, .2, 2.82); line(.04, ink, -.07, 2.67, .07, 2.67);
 };
-const lift = (kind, ink) => { // газель или поезд спереди, Миша в окне
-  const t = kind === 'train'; if (!t) for (const x of [-.95, .95]) slab(x - .2, 0, .4, .6, .1, '#2c2934', ink); slab(-1.25, .32, 2.5, t ? 3.5 : 2.9, t ? .8 : .35, '#fffdf4', ink, .08); if (t) { g.fillStyle = '#e9604f'; g.fillRect(-1.2, .95, 2.4, .4); }
-  slab(-1, t ? 1.75 : 1.65, 2, 1.2, .22, '#c4ecff', ink, .07); g.save(); g.beginPath(); g.rect(-.96, t ? 1.8 : 1.7, 1.92, 1.1); g.clip(); g.translate(.42, t ? -.62 : -.72); line(.6, SHIRT, 0, 1.9, 0, 2.5); disc(0, 2.84, .29, SKIN, ink, .05); g.beginPath(); g.arc(0, 2.92, .33, -.08, Math.PI + .08); g.closePath(); g.fillStyle = '#1d1b22'; g.fill(); line(.13, RED, -.2, 2.82, .2, 2.82); g.restore(); for (const x of [-.88, .88]) disc(x, .78, .17, '#ffe14d', ink, .05);
-};
-window.MISHA = { on(ctx, fn) { const old = g; g = ctx; g.lineCap = g.lineJoin = 'round'; fn(); g = old; }, rider, front, ride: lift, goTo: s => goTo(s), at: () => scrollY < page() ? cur : '' }; // нужно телефонной дороге и игре
-const van = (s, ink, paper) => local(s, 1.32, () => { // подвезли
+window.MISHA = { on(ctx, fn) { const old = g; g = ctx; g.lineCap = g.lineJoin = 'round'; fn(); g = old; }, rider, front, van: ink => vanArt(ink, '#fffdf4'), rail: ink => trainArt(ink, '#fffdf4', '#e9604f'), goTo: s => goTo(s), at: () => scrollY < page() ? cur : '' }; // нужно телефонной дороге и игре
+const vanArt = (ink, paper) => { // подвезли
   slab(-3, .55, 3.9, 2.5, .16, paper, ink, .08); g.beginPath(); g.moveTo(.9, .55); g.lineTo(.9, 2.6); g.lineTo(1.9, 2.6); g.lineTo(2.6, 1.6); g.lineTo(3.1, 1.45); g.lineTo(3.1, .55); g.closePath(); g.fillStyle = paper; g.fill(); g.lineWidth = .08; g.strokeStyle = ink; g.stroke();
   head(1.35, 2.0, ink); line(.06, ink, 1.1, 1.62, 2.55, 1.62); slab(-2.5, 1.5, 1.9, .5, .12, MUSTARD, ink, .06);
   for (const x of [-2, 2]) { disc(x, .5, .48, ink); disc(x, .5, .2, paper); }
-}, .7);
-const train = (s, ink, paper, glow) => local(s, 1.32, () => { // поезд до Чэнду
+}, van = (s, ink, paper) => local(s, 1.32, () => vanArt(ink, paper), .7);
+const trainArt = (ink, paper, glow) => { // поезд до Чэнду
   for (const o of [-9.4, 0]) {
     slab(o - 4.4, .55, 8.6, 3, .3, paper, ink, .08); g.fillStyle = glow; g.fillRect(o - 4.36, .95, 8.52, .38); line(.05, ink, o - 4.4, .95, o + 4.2, .95); line(.05, ink, o - 4.4, 1.33, o + 4.2, 1.33);
     for (let i = 0; i < 4; i++) slab(o - 3.8 + i * 2, 1.75, 1.4, 1.2, .14, night > .5 ? glow : '#fffdf4', ink, .06); for (const x of [-3.2, -2.1, 1.9, 3]) disc(o + x, .34, .33, ink);
   }
   line(.1, ink, -5.2, .75, -4.4, .75); g.save(); g.beginPath(); g.rect(.24, 1.78, 1.34, 1.14); g.clip(); line(.62, SHIRT, .85, 1.5, .85, 1.95); head(.86, 2.42, ink); g.restore();
-}, .4 - .2 * far);
+}, train = (s, ink, paper, glow) => local(s, 1.32, () => trainArt(ink, paper, glow), .4 - .2 * far);
 const tent = (s, ink, glow) => local(s, 1, () => {
   g.lineWidth = .085; g.strokeStyle = ink; g.fillStyle = glow; g.beginPath(); g.moveTo(-2.6, 0); g.quadraticCurveTo(-1.6, 2.5, 0, 2.7); g.quadraticCurveTo(1.7, 2.5, 2.6, 0); g.closePath(); g.fill(); g.stroke();
   g.beginPath(); g.moveTo(0, 2.7); g.quadraticCurveTo(-.9, 1.4, -.8, 0); g.moveTo(0, 2.7); g.quadraticCurveTo(.9, 1.4, 1, 0); g.moveTo(-2.6, 0); g.lineTo(-3.1, -.05); g.moveTo(2.6, 0); g.lineTo(3.1, -.05); g.stroke();
@@ -190,12 +187,25 @@ const sights = (now, ink) => {
     if (fill && part > .6) { g.globalAlpha = near * smooth(.6, 1, part); g.fillStyle = fill; g.fill(); } g.globalAlpha = near; g.lineWidth = small ? 1.8 : 2.4; g.strokeStyle = css(fill ? INK : ink); g.stroke(); g.globalAlpha = 1;
   }
 };
+// кадры с остановок лежат вдоль дороги: видно, что впереди и что позади, нажал – Миша уже там
+const PINS = HALTS.map((h, i) => { const el = document.createElement('button'), im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = `media/${h.clip}.jpg`; el.className = 'pin off'; el.setAttribute('aria-label', `День ${h.day}: ${h.text}`); el.append(im); el.addEventListener('click', () => { auto = h.s; rest = stay(h); }); $('cities').before(el); const near = SIGHTS.find(q => Math.abs(q[1] - h.s) < 26); return { h, el, side: near ? -near[2] : i % 2 ? 1 : -1 }; });
+let put = []; // что уже занято кадрами, подписи городов сюда не ставим
+const stay = h => Math.min(10, 3.5 + (h.text + h.fact).length / 26); // стоим, пока читают
+const pins = ink => {
+  const on = cam.e > .98 && far < .15, r = COL ? 29 : 40; put = [[cam.sx, cam.sy - 46, COL ? 62 : 90]]; if (halt) put.push([cam.sx, cam.sy - 78 - peekD() / 2, peekD() / 2 + 6]);
+  for (const { h, el, side } of [...PINS].sort((a, b) => Math.abs(a.h.s - cur) - Math.abs(b.h.s - cur))) {
+    let ok = on && h !== halt && spot(h.s - 4, 0, 0); if (ok) { const [x0, y0] = P; spot(h.s + 4, 0, 0); const an = Math.atan2(P[1] - y0, P[0] - x0) + Math.PI / 2, x = (x0 + P[0]) / 2, y = (y0 + P[1]) / 2; ok = false;
+      for (const k of [side, -side]) { const cx = x + Math.cos(an) * k * (r + 22), cy = y + Math.sin(an) * k * (r + 22); if (cx < r + 4 || cx > W - r - 4 || cy < r + 74 || cy > H - r - (COL ? 250 : cx > W * .5 ? 300 : 110) || put.some(q => Math.hypot(q[0] - cx, q[1] - cy) < q[2] + r + 5)) continue;
+        ok = true; put.push([cx, cy, r]); g.beginPath(); g.moveTo(x, y); g.lineTo(cx, cy); g.lineWidth = COL ? 3 : 4; g.strokeStyle = css(ink); g.stroke(); el.style.transform = `translate(${cx - r}px,${cy - r}px)`; break; } }
+    el.classList.toggle('off', !ok);
+  }
+};
 // остановка: линия поднимается от Миши и обводит кружок с его роликом
 const peek = (now, ink) => {
   const h = cam.e > .98 && far < .2 && HALTS.reduce((a, b) => Math.abs(b.s - cur) < Math.abs(a.s - cur) ? b : a), on = h && Math.abs(h.s - cur) < 13, el = $('peek'), v = el.firstElementChild;
-  if (on && h !== halt) { halt = h; pop = 0; el.href = h.url; el.setAttribute('aria-label', `Смотреть ролик, день ${h.day}`); v.poster = `media/${h.clip}.jpg`; v.src = `media/${h.clip}.mp4`; if (!calm) v.play().catch(() => { }); }
+  if (on && h !== halt) { halt = h; pop = 0; el.href = h.url; el.setAttribute('aria-label', `${h.sec ? 'Послушать' : 'Смотреть ролик'}, день ${h.day}`); el.lastElementChild.textContent = h.sec ? `Послушать, ${h.sec} с` : 'Смотреть'; el.classList.remove('loud'); v.muted = v.loop = true; v.poster = `media/${h.clip}.jpg`; v.src = `media/${h.clip}.mp4`; if (!calm) v.play().catch(() => { }); }
   pop = calm ? +on : clamp(pop + (on ? now - popped : popped - now) / (on ? 750 : 300)); popped = now; if (!pop && halt) { halt = null; v.pause(); }
-  el.classList.toggle('off', pop < .5); if (!halt) return; const D = Math.min(W < 760 ? 190 : 260, H * .26), up = smooth(0, .35, pop), round = smooth(.25, .75, pop), top = cam.sy - (W < 760 ? 78 : 104), cy = top - D / 2, x = cam.sx;
+  el.classList.toggle('off', pop < .5); if (!halt) return; const D = peekD(), up = smooth(0, .35, pop), round = smooth(.25, .75, pop), top = cam.sy - (W < 760 ? 78 : 104), cy = top - D / 2, x = cam.sx;
   g.beginPath(); g.moveTo(x, top + 12); g.lineTo(x, top + 12 * (1 - up)); if (round > 0) g.arc(x, cy, D / 2, Math.PI / 2, Math.PI / 2 + Math.PI * 2 * round); g.lineWidth = W < 760 ? 3.6 : 5; g.strokeStyle = css(ink); g.stroke();
   const z = smooth(.5, 1, pop); el.style.width = el.style.height = D - 2 + 'px'; el.style.transform = `translate(${x - D / 2 + 1}px,${cy - D / 2 + 1}px) scale(${z})`;
 };
@@ -207,7 +217,7 @@ const soil = () => { let i = 0; while (i < SOIL.length - 2 && SOIL[i + 1][0] < c
 const draw = now => {
   look(); let i = 0; while (i < LANDS.length - 2 && LANDS[i + 1][0] < cur) i++;
   const L0 = LANDS[i], L1 = LANDS[i + 1], t = smooth(L1[0] - 12, L1[0], cur), pick = n => mix(hex(L0[n]), hex(L1[n]), t), dark = zone(DARK, cur, 7) * (1 - cam.e);
-  night = snap(Math.max(real, dark)); const phone = W < 760, nite = night > .5;
+  night = COL ? 0 : snap(Math.max(real, dark)); const phone = W < 760, nite = night > .5;
   const up = smooth(.3, .9, cam.e), sky = mix(mix(pick(1), mix(soil(), hex('#ffe9bd'), smooth(.1, .8, far)), up), DEEP, night * .84), ground = mix(mix(pick(2), hex('#6fb0ea'), up), DEEP, night * .7), // у карты свои цвета: суша и море
      glow = pick(3), ink = nite ? CHALK : INK, paper = mix(sky, WHITE, nite ? .07 : .55), fog = zone(FOG, cur, 12);
   paint('--ink', css(ink)); paint('--sky', css(sky)); paint('--ground', css(ground)); paint('--disc', css(glow)); paint('--paper', css(paper));
@@ -262,13 +272,13 @@ const draw = now => {
   if (cam.e < .6) misha();
   const snow = zone(SNOW, cur, 8) * (1 - cam.e);
   if (snow > .02) { g.fillStyle = '#fff'; g.beginPath(); const T = calm ? 0 : now / 1000; for (const [a, b, k] of FLAKES.slice(0, Math.round(FLAKES.length * snow))) { const x = (((a * W - cur * sc * k * .5 + Math.sin(T * k + a * 9) * 14 - T * 26 * k) % W) + W) % W, y = (b * H + T * 62 * k) % H; g.moveTo(x + 2.6 * k, y); g.arc(x, y, 2.6 * k, 0, 7); } g.fill(); }
-  sights(now, ink); if (mapOn || halt) peek(now, ink);
+  sights(now, ink); pins(ink); if (mapOn || halt) peek(now, ink);
   // карта: города и он
   const onMap = cam.e > .82 && grow > .7, few = far > .5;
   const busy = []; for (const n of ORDER) {
     const c = CITIES[n], el = $('cities').children[n]; if (!onMap) { el.classList.add('off'); continue; } const p = flat(c.lat, c.lon); if (!proj(p[0], p[1], 0)) continue;
     const [x, y] = P; let hide = few ? phone || c.name !== 'Москва' && c.name !== 'Паттайя' : ['Орехово-Зуево', 'Черноречье', 'Степь', 'Хэкоу', 'Мыонглай'].includes(c.name) || far > .2 || x < 20 || x > W - 20 || y < 90 || y > H - 190 || Math.abs(x - cam.sx) < 90 && y < cam.sy + 30; if (few && phone && (!c.side || c.minor)) { el.classList.add('off'); continue; } g.beginPath(); g.arc(x, y, few && phone ? 2 : (c.side ? 6 : 3) * (few ? .5 : 1), 0, 7); g.lineWidth = few ? 1.5 : 2.5; g.strokeStyle = css(ink); g.fillStyle = css(c.s <= cur + 1 ? ink : land); g.fill(); g.stroke();
-    { const w = el.offsetWidth, side = c.side || 't', dx = { t: -w / 2, b: -w / 2, l: -w - 6 }[side], dy = { t: -44, b: 2, l: -22 }[side]; lx = clamp(x + dx, 4, W - w - 4), ly = y + dy; hide = hide || busy.some(b => lx < b[0] + b[2] && lx + w > b[0] && Math.abs(ly - b[1]) < 26); if (!hide) busy.push([lx, ly, w]); el.classList.toggle('off', hide); el.style.transform = `translate(${lx}px,${ly}px)`; }
+    { const w = el.offsetWidth, side = c.side || 't', dx = { t: -w / 2, b: -w / 2, l: -w - 6 }[side], dy = { t: -44, b: 2, l: -22 }[side]; lx = clamp(x + dx, 4, W - w - 4), ly = y + dy; hide = hide || mapOn && put.some((q, k) => k && lx < q[0] + q[2] && lx + w > q[0] - q[2] && ly + 34 > q[1] - q[2] && ly + 10 < q[1] + q[2]) || busy.some(b => lx < b[0] + b[2] && lx + w > b[0] && Math.abs(ly - b[1]) < 26); if (!hide) busy.push([lx, ly, w]); el.classList.toggle('off', hide); el.style.transform = `translate(${lx}px,${ly}px)`; }
   }
   if (cam.e >= .6) misha();
   // щиты и кружочки с роликами
@@ -280,17 +290,18 @@ const draw = now => {
     if (r.el.classList.contains('off') === ok) { r.el.classList.toggle('off', !ok); const v = r.v; if (ok) { if (!v.src) v.src = v.dataset.src; if (!calm) v.play().catch(() => { }); } else { v.pause(); if (r.round) hush(r); } }
     if (ok && r.round) { const d = r.loud ? 0 : Math.abs(r.s + 3 - eye); if (d < best) { best = d; talk = r; } }
   }
-  $('say').classList.toggle('off', !talk && pop < .4); if (pop > 0 && halt) say('sayT', halt.text); else if (talk) { say('sayD', `${talk.date}, кружочек в Telegram`); say('sayT', talk.text); }
+  $('say').classList.toggle('off', !COL && !talk && pop < .4); if (COL && far > .5) { say('sayD', `${TODAY} дня в пути`); say('sayT', 'Из Москвы через Казахстан и Китай во Вьетнам.'); say('sayF', $('legend').textContent); }
+  else if (COL || pop > 0 && halt) { const h = halt || HALTS.findLast(h => h.s <= cur + 13) || HALTS[0]; say('sayD', `День ${h.day}, ${h.where}`); say('sayT', h.text); say('sayF', h.fact); } else if (talk) { say('sayD', `${talk.date}, кружочек в Telegram`); say('sayT', talk.text); say('sayF', ''); }
   $('hero').classList.toggle('off', cur > 5 || cam.e > .05); $('now').classList.toggle('off', cam.e < .5 && cur > 5 && NOW - cur > 7); $('odo').classList.toggle('off', cur <= 5 && cam.e <= .05); $('legend').classList.toggle('off', !onMap || far < .8); $('globe').classList.toggle('off', !mapOn || m < 1); $('next').classList.toggle('off', !mapOn || m < 1 || far > .2); say('next', NOW - cur < 1 ? 'Сначала' : 'Дальше'); $('stage').classList.toggle('map', cam.e > .6);
   $('end').classList.toggle('off', !(NOW - cur < 7) || cam.e > .05); say('km', `День ${halt ? halt.day : dayAt(cur)}`); say('near', place(cur));
 };
 // по карте Миша едет сам: от остановки к остановке, на каждой стоит, пока смотрят ролик
 const ride = gone => {
   if (far > .5) { auto = Math.min(NOW, auto + gone * 150); return; } if (far > .2) return;
-  if (rest > 0) { rest -= gone; return; } const h = HALTS.find(h => h.s > auto + .01); if (!h) return;
-  auto = Math.min(h.s, auto + clamp((h.s - auto) * 2.2, 25, 130) * gone); if (auto === h.s) rest = 4;
+  if (rest > 0) { if (!$('peek').classList.contains('loud')) rest -= gone; return; } const h = HALTS.find(h => h.s > auto + .01); if (!h) return;
+  auto = Math.min(h.s, auto + clamp((h.s - auto) * 2.2, 25, 130) * gone); if (auto === h.s) rest = stay(h);
 };
-const next = () => { if (auto === null) auto = cur; if (NOW - auto < 1) { auto = 0; rest = 0; return; } if (rest > 0) { rest = 0; return; } const h = HALTS.find(h => h.s > auto + 1); if (h) { auto = h.s; rest = 4; } };
+const next = () => { if (auto === null) auto = cur; if (NOW - auto < 1) { auto = 0; rest = 0; return; } if (rest > 0) { rest = 0; return; } const h = HALTS.find(h => h.s > auto + 1); if (h) { auto = h.s; rest = stay(h); } };
 const tick = now => {
   const gone = Math.min(1, (now - last) / 1000 || 0), dt = Math.min(.05, gone); last = now;
   if (mapOn && m >= .75) { // мир дорисовался, Миша поехал по карте
@@ -299,7 +310,7 @@ const tick = now => {
   if (!mapOn && m === 0) grow = 0; far = calm ? farGoal : clamp(far + Math.sign(farGoal - far) * gone / 1.8, Math.min(far, farGoal), Math.max(far, farGoal));
   const want = auto !== null ? auto : clamp(toS(scrollY), 0, NOW); cur = calm || COL && !mapOn || auto !== null || Math.abs(want - cur) > 120 && !mapOn || Math.abs(want - cur) < .004 ? want : cur + (want - cur) * (1 - Math.exp(-dt * 9));
   born = born || now; if (intro < 1) intro = cur > 3 ? 1 : Math.min(1, (now - born) / 2800);
-  m = calm || COL ? +mapOn : clamp(m + (mapOn ? 1 : -1) * gone / 1.9); if (scrollY < page()) COL && !mapOn ? (night = snap(real), COL.paint(g, now, night)) : draw(now); requestAnimationFrame(tick);
+  m = calm || COL ? +mapOn : clamp(m + (mapOn ? 1 : -1) * gone / 1.9); if (scrollY < page()) COL && !mapOn ? COL.paint(g, now) : draw(now); requestAnimationFrame(tick);
 };
 
 // ---------- страница ----------
@@ -321,6 +332,9 @@ const CITIES = [...STOPS, ...AHEAD], ORDER = CITIES.map((c, i) => i).sort((a, b)
 for (const c of CITIES) { const b = make('button', c.s === undefined ? 'city off next' : 'city off', c.name); if (c.s === undefined) b.disabled = true; else b.addEventListener('click', () => goTo(Math.min(NOW, Math.max(0, c.s - 2)))); $('cities').append(b); }
 say('phrase', `${TODAY}-й день еду из Москвы в Таиланд на велосипеде`);
 $('up').addEventListener('click', () => mapOn || setMap(true)); $('side').addEventListener('click', () => mapOn && setMap(false));
+$('peek').addEventListener('click', e => { // говорит сам: слушаем прямо на карте
+  if (!halt?.sec) return; e.preventDefault(); const el = $('peek'), v = el.firstElementChild, on = el.classList.toggle('loud'); v.muted = v.loop = !on; if (on) v.currentTime = 0; v.play().catch(() => { }); });
+$('peek').firstElementChild.addEventListener('ended', e => { $('peek').classList.remove('loud'); e.target.muted = e.target.loop = true; e.target.play().catch(() => { }); });
 $('globe').addEventListener('click', () => zoomTo(1 - farGoal)); $('next').addEventListener('click', next);
 for (const e of ['wheel', 'touchmove']) addEventListener(e, take, { passive: true }); addEventListener('keydown', e => /Arrow|Page|Home|End| /.test(e.key) && e.target === document.body && take());
 addEventListener('resize', size); addEventListener('hashchange', status); size(); status(); setInterval(status, 20000);

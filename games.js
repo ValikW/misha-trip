@@ -193,7 +193,7 @@ const stroke2 = (text, x, y) => { g.strokeStyle = PAPER; g.lineWidth = 6; g.stro
 // ---------- ход игры ----------
 // попытки и топ. Пока TOP в data.js пустой, видны только свои заезды; с адресом сервера (top_server.py) топ общий и попытки считает он
 const keep = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, JSON.stringify(v)); return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, clock = v => `${Math.floor(v / 60)}:${String(Math.round(v) % 60).padStart(2, '0')}`;
-const TRIES = 3, free = () => location.hash === '#proverka', day = () => new Date().toLocaleDateString('sv'), used = () => { const a = keep('misha-tries'); return a?.d === day() ? a.n : 0; }, left = () => free() ? TRIES : Math.max(0, TRIES - used()); // #proverka – играть без счёта, для себя
+const TRIES = 1, free = () => location.hash === '#proverka', day = () => new Date().toLocaleDateString('sv'), used = () => { const a = keep('misha-tries'); return a?.d === day() ? a.n : 0; }, left = () => free() ? TRIES : Math.max(0, TRIES - used()); // #proverka – играть без счёта, для себя
 const device = keep('misha-device') || keep('misha-device', Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('')) || '', api = async (path, body) => { const q = await fetch(TOP + path, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), a = await q.json(); if (!q.ok) throw a; return a; };
 let runs = keep('misha-runs') || [], mine = null, run = null, common = null, by = 'loot';
 const table = () => {
@@ -206,7 +206,7 @@ const refresh = async () => { if (!TOP) return; try { common = await api('/top?d
 const size = () => { W = cv.clientWidth; H = cv.clientHeight; const r = Math.min(2, devicePixelRatio || 1); cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); if (TALL) { top0 = 0; u = clamp(W / 10.4, 30, 52); F = W / u; mx = Math.min(H * .47, u * 8.6); } else { top0 = Math.round(H * .26); u = (H - top0 - 14) / F; mx = Math.min(W * .44, u * 11.4); } }; // mx – где на экране Миша: от левого края или от верха
 const show = (state, text) => {
   st = state; const n = left(); cellar.classList.toggle('playing', state === 'play'); cellar.classList.toggle('over', state === 'over'); $('gmsg').textContent = text; $('gscore').textContent = ''; $('gtable').hidden = state !== 'over'; if (state === 'over') table();
-  $('go').disabled = !n; $('go').textContent = state === 'idle' ? 'Поехали' : 'Ещё раз'; $('gleft').textContent = n ? `Попыток на сегодня: ${n} из ${TRIES}` : 'Новые попытки будут завтра. Не хочешь ждать – возьми открытку сейчас.'; $('gbuy').hidden = n > 0;
+  $('go').disabled = !n; $('go').textContent = state === 'idle' ? 'Поехали' : 'Ещё раз'; $('gleft').textContent = n ? 'Одна попытка в день' : 'Новая попытка будет завтра. Не хочешь ждать – возьми открытку сейчас.'; $('gbuy').hidden = n > 0;
 };
 const reset = () => { size(); s = start(); show('idle', `Веди Мишу ${matchMedia('(pointer:coarse)').matches ? 'пальцем' : 'мышкой или стрелками'} ${TALL ? 'влево и вправо' : 'вверх и вниз'}. Замани комбайн на тюк, и он застрянет. На развилках решай: ништяки или тишина.`); };
 const km = () => Math.round(s.x / LEN * 970), end = won => {

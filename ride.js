@@ -13,7 +13,7 @@ for (let s = 0, j = 0, x = 0, y = 0; s <= TOTAL; s++) {
   while (j < STOPS.length - 2 && STOPS[j + 1].s < s) j++;
   const a = STOPS[j], b = STOPS[j + 1], t = clamp((s - a.s) / (b.s - a.s)), d = .16 * Math.sin(s * .011), u = t * t, v = u * t, rail = i => STOPS[i] && STOPS[i].name === 'Хоргос', p = [rail(j - 1) ? P0[j] : P0[j - 1] || P0[j], P0[j], P0[j + 1], rail(j + 1) ? P0[j + 1] : P0[j + 2] || P0[j + 1]]; // у рельсов дорога не закругляется
   const train = modeAt(s) === 'train' || a.name === 'Хоргос', m = [0, 1].map(k => train ? lerp(p[1][k], p[2][k], t) : lerp(p[1][k], p[2][k], t) + .22 * ((p[2][k] - p[0][k]) * (v - 2 * u + t) + (p[3][k] - p[1][k]) * (v - u)));
-  TAB.push([x, y, .15 * Math.sqrt(lerp(a.el, b.el, smooth(0, 1, t))) + .4 * Math.sin(s * .11) * smooth(0, 30, s) + zone([[1246, 1440], [1450, 1640]], s, 20) * .9 * Math.sin(s * .075), ...m]); x += Math.cos(d); y += Math.sin(d);
+  TAB.push([x, y, .15 * Math.sqrt(lerp(a.el, b.el, smooth(0, 1, t))) + .4 * Math.sin(s * .11) * smooth(0, 30, s) + zone([[1246, 1440], [1450, 1712]], s, 20) * .9 * Math.sin(s * .075), ...m]); x += Math.cos(d); y += Math.sin(d);
 }
 const at = s => { const c = clamp(s, 0, TOTAL), i = Math.min(TOTAL - 1, Math.floor(c)), t = c - i, a = TAB[i], b = TAB[i + 1], o = s - c, d = .16 * Math.sin(c * .011);
   return { x: lerp(a[0], b[0], t) + o * Math.cos(d), y: lerp(a[1], b[1], t) + o * Math.sin(d), d, z: lerp(a[2], b[2], t), mx: lerp(a[3], b[3], t) + o * .2, my: lerp(a[4], b[4], t) }; };
@@ -70,8 +70,8 @@ const paint = (k, v) => { if (was[k] !== v) root.setProperty(k, was[k] = v); }, 
 const status = () => {
   alt = sunAlt(); real = clamp((3 - alt) / 9); let t = ''; try { t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: TZ }); } catch { }
   say('clock', `У Миши ${t}`); say('where', HERE.name);
-  const p = AHEAD[1], h = Math.sin((p.lat - HERE.lat) * RAD / 2) ** 2 + Math.cos(p.lat * RAD) * Math.cos(HERE.lat * RAD) * Math.sin((p.lon - HERE.lon) * RAD / 2) ** 2, km = Math.round(12742 * Math.asin(Math.sqrt(h)) / 10) * 10;
-  say('endP', `Это ${TODAY}-й день. ${real > .5 ? 'У Миши ночь, он в Дьенбьенфу.' : 'Миша в Дьенбьенфу.'} Впереди Лаос, потом Таиланд: до Паттайи по прямой ${km} км. Проедет ещё, и сайт станет длиннее.`);
+  const p = AHEAD[0], h = Math.sin((p.lat - HERE.lat) * RAD / 2) ** 2 + Math.cos(p.lat * RAD) * Math.cos(HERE.lat * RAD) * Math.sin((p.lon - HERE.lon) * RAD / 2) ** 2, km = Math.round(12742 * Math.asin(Math.sqrt(h)) / 10) * 10;
+  say('endP', `Это ${TODAY}-й день. ${real > .5 ? `У Миши ночь, он ${HERE.at}.` : `Миша ${HERE.at}.`} Впереди Таиланд: до Паттайи по прямой ${km} км. Проедет ещё, и сайт станет длиннее.`);
 };
 // масштаб карты рядом с Мишей: в кадр входит кусок пути вокруг него, где города стоят тесно, там ближе
 const zoomTable = () => {
@@ -290,7 +290,7 @@ const draw = now => {
     if (r.el.classList.contains('off') === ok) { r.el.classList.toggle('off', !ok); const v = r.v; if (ok) { if (!v.src) v.src = v.dataset.src; if (!calm) v.play().catch(() => { }); } else { v.pause(); if (r.round) hush(r); } }
     if (ok && r.round) { const d = r.loud ? 0 : Math.abs(r.s + 3 - eye); if (d < best) { best = d; talk = r; } }
   }
-  $('say').classList.toggle('off', !COL && !talk && pop < .4); if (COL && far > .5) { say('sayD', `${TODAY} дня в пути`); say('sayT', 'Из Москвы через Казахстан и Китай во Вьетнам.'); say('sayF', $('legend').textContent); }
+  $('say').classList.toggle('off', !COL && !talk && pop < .4); if (COL && far > .5) { say('sayD', `${TODAY} дня в пути`); say('sayT', 'Из Москвы через Казахстан, Китай и Вьетнам в Лаос.'); say('sayF', $('legend').textContent); }
   else if (COL || pop > 0 && halt) { const h = halt || HALTS.findLast(h => h.s <= cur + 13) || HALTS[0]; say('sayD', `День ${h.day}, ${h.where}`); say('sayT', h.text); say('sayF', h.fact); } else if (talk) { say('sayD', `${talk.date}, кружочек в Telegram`); say('sayT', talk.text); say('sayF', ''); }
   $('hero').classList.toggle('off', cur > 5 || cam.e > .05); $('now').classList.toggle('off', cam.e < .5 && cur > 5 && NOW - cur > 7); $('odo').classList.toggle('off', cur <= 5 && cam.e <= .05); $('legend').classList.toggle('off', !onMap || far < .8); $('globe').classList.toggle('off', !mapOn || m < 1); $('next').classList.toggle('off', !mapOn || m < 1 || far > .2); say('next', NOW - cur < 1 ? 'Сначала' : 'Дальше'); $('stage').classList.toggle('map', cam.e > .6);
   $('end').classList.toggle('off', !(NOW - cur < 7) || cam.e > .05); say('km', `День ${halt ? halt.day : dayAt(cur)}`); say('near', place(cur));

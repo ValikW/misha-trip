@@ -32,7 +32,8 @@ const BAND = {
   99: ['#dce1e8', [['arch', .27, 104], ['terraces', .7, 82]]],
   100: ['#ffd23e', [['palm', .2, 118], ['stilt', .5, 84], ['rooster', .8, 46]]],
   102: ['#8fdc9d', [['buffalo', .3, 70], ['palm', .6, 122], ['palm', .78, 88]]],
-  103: ['#ffb58a', [['stilt', .3, 86], ['palm', .7, 120]]],
+  103: ['#ffb58a', [['stilt', .3, 86], ['palm', .7, 120]], 'car'],
+  104: ['#a5e6b4', [['karst', .3, 116], ['bamboo', .58, 92], ['palm', .8, 108]]],
   end: ['#ffd0a6', [['palm', .86, 128]]],
 };
 const deep = h => `rgb(${[1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * .93))})`; // холмы за дорогой чуть темнее неба
